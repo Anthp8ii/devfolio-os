@@ -26,7 +26,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
   const [copied, setCopied] = useState(false);
 
   const oldHeroImage = "https://storage.googleapis.com/anthp8portfolio/unnamed.jpg";
-  const realHeroImage = "https://storage.googleapis.com/globla-images/_image000000_.jpg";
+  const realHeroImage = "/hero_anthony_new.jpg";
 
   const handleCopyResume = () => {
     const resumeText = `

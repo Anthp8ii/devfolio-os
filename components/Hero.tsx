@@ -139,7 +139,7 @@ const Hero: React.FC<HeroProps> = ({
   const [frameShape, setFrameShape] = useState<'fluid' | 'ripple' | 'blob' | 'lotus'>('fluid');
   const [isWaving, setIsWaving] = useState(true);
 
-  const heroImage = "https://storage.googleapis.com/globla-images/_image000000_.jpg";
+  const heroImage = "/hero_anthony_new.jpg";
 
   const textArray = [
     "Anthony Pate II",
