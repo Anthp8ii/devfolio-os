@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Forum Posts rules
+    match /forum_posts/{postId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.authorUid == request.auth.uid;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && (resource.data.authorUid == request.auth.uid || resource.data.authorUid == null);
+    }
+
+    // Forum Comments rules
+    match /forum_comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.authorUid == request.auth.uid;
+      allow update: if request.auth != null && (resource.data.authorUid == request.auth.uid || resource.data.authorUid == null);
+      allow delete: if request.auth != null && (resource.data.authorUid == request.auth.uid || resource.data.authorUid == null);
+    }
+
+    // User Profiles rules
+    match /user_profiles/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Intelligence Social Posts rules
+    match /intel_posts/{postId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.authorUid == request.auth.uid;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && (resource.data.authorUid == request.auth.uid || resource.data.authorUid == null);
+    }
+
+    // Intelligence Comments rules
+    match /intel_comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.authorUid == request.auth.uid;
+      allow update: if request.auth != null && (resource.data.authorUid == request.auth.uid || resource.data.authorUid == null);
+      allow delete: if request.auth != null && (resource.data.authorUid == request.auth.uid || resource.data.authorUid == null);
+    }
+
+    // Intelligence News rules
+    match /intel_news/{newsId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && (resource.data.authorUid == null || resource.data.authorUid == request.auth.uid);
+    }
+
+    // Store Orders & Printify/Printful Fulfillment rules
+    match /store_orders/{orderId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if request.auth != null;
+    }
+
+    // Store Products & Merchandise Inventory (Admin Only: anthonypatejr@gmail.com)
+    match /store_products/{productId} {
+      allow read: if true;
+      allow create: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com' &&
+                       request.resource.data.authorEmail == 'anthonypatejr@gmail.com';
+      allow update: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com';
+      allow delete: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com';
+    }
+
+    // User Wallets & Earnings Ledger
+    match /user_wallets/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Payment & Earnings Transactions
+    match /payment_transactions/{txId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
+    }
+
+    // Developer Tasks & Bounties
+    match /bounties/{bountyId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if true;
+      allow delete: if request.auth != null && (resource.data.creatorUid == request.auth.uid || request.auth.token.email == 'anthonypatejr@gmail.com');
+    }
+
+    // Bank Payout & Cash-out Requests
+    match /payout_requests/{payoutId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
+    }
+
+    // Developer Authored Articles & Technical Guides (Admin / Author: anthonypatejr@gmail.com)
+    match /articles/{articleId} {
+      allow read: if true;
+      allow create: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com' &&
+                       request.resource.data.authorEmail == 'anthonypatejr@gmail.com';
+      allow update: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com';
+      allow delete: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com';
+    }
+
+    // Simulated Crypto Portfolio Holdings
+    match /crypto_holdings/{holdingId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Simulated Crypto Trades & Transactions
+    match /crypto_trades/{tradeId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
+    }
+
+    // JINCX IO+ User Subscriptions
+    match /user_subscriptions/{subId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Learning Center Videos & Masterclasses (Admin Only: anthonypatejr@gmail.com)
+    match /learning_videos/{videoId} {
+      allow read: if true;
+      allow create: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com' &&
+                       request.resource.data.authorEmail == 'anthonypatejr@gmail.com';
+      allow update: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com';
+      allow delete: if request.auth != null && 
+                       request.auth.token.email == 'anthonypatejr@gmail.com';
+    }
+  }
+}
+
