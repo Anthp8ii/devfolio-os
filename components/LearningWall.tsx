@@ -35,11 +35,12 @@ export const LearningWall: React.FC<LearningWallProps> = ({ onNavigateToLearning
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [videoToEdit, setVideoToEdit] = useState<LearningVideo | null>(null);
 
-  const currentUser = auth.currentUser;
+  const currentUser = auth?.currentUser ?? null;
   const isAuthorAdmin = currentUser?.email === 'anthonypatejr@gmail.com';
 
   // Firestore Real-Time Synchronization for videos
   useEffect(() => {
+    if (!db) return;
     try {
       const q = collection(db, 'learning_videos');
       const unsub = onSnapshot(

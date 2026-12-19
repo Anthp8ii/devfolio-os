@@ -41,15 +41,15 @@ if (isFirebaseConfigured) {
   console.info('[Firebase] Running in offline/local mode (VITE_FIREBASE_API_KEY not configured).');
 }
 
-export const auth = authInstance as Auth;
+export const auth = (authInstance || { currentUser: null }) as Auth;
 export const googleProvider = new GoogleAuthProvider();
 export const db = dbInstance as Firestore;
 
 export const onAuthStateChanged = (
-  authArg: Auth | null,
+  _authArg: Auth | null,
   nextOrObserver: NextOrObserver<User>
 ) => {
-  if (!authArg) {
+  if (!authInstance) {
     if (typeof nextOrObserver === 'function') {
       nextOrObserver(null);
     } else if (nextOrObserver && typeof nextOrObserver.next === 'function') {
@@ -57,7 +57,7 @@ export const onAuthStateChanged = (
     }
     return () => {};
   }
-  return firebaseOnAuthStateChanged(authArg, nextOrObserver);
+  return firebaseOnAuthStateChanged(authInstance, nextOrObserver);
 };
 
 export const signInWithGoogle = async () => {
