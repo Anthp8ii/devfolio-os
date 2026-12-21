@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CreditCard, QrCode } from 'lucide-react';
+import { CreditCard, QrCode, MapPin } from 'lucide-react';
 import { 
   ShieldCheckIcon, 
   LockIcon, 
@@ -120,6 +120,16 @@ const Footer: React.FC<FooterProps> = ({ onOpenLegalModal, onNavigate, onOpenAbo
                 aria-label="LinkedIn Profile"
               >
                 <LinkedInIcon className="w-4 h-4 group-hover:scale-110 transition-transform" />
+              </a>
+              <a
+                href="https://share.google/HoHQPqqHwBiT8kVEE"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 text-slate-300 hover:text-emerald-300 border border-slate-700/60 hover:border-emerald-500/40 transition-all group"
+                title="Google Business Profile"
+                aria-label="Google Business Profile"
+              >
+                <MapPin className="w-4 h-4 group-hover:scale-110 transition-transform" />
               </a>
               <a
                 href="mailto:anthonypatejr@gmail.com"

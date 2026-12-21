@@ -403,6 +403,15 @@ const Hero: React.FC<HeroProps> = ({
                         color="bg-gradient-to-br from-blue-700 to-blue-900"
                         size="sm"
                     />
+                    <SentientAction
+                        href="https://share.google/HoHQPqqHwBiT8kVEE"
+                        target="_blank"
+                        icon={<BriefcaseIcon />}
+                        label="Google Business"
+                        subLabel="Reviews_&_Info"
+                        color="bg-gradient-to-br from-emerald-600 to-teal-800"
+                        size="sm"
+                    />
                     {onOpenAboutModal && (
                       <button
                         onClick={onOpenAboutModal}
