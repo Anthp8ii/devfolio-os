@@ -25,6 +25,7 @@ import PulseSocialFeedPage from './PulseSocialFeedPage';
 import StorePage from './StorePage';
 import CryptoMarketPage from './CryptoMarketPage';
 import JincxAiStudioPage from './JincxAiStudioPage';
+import LiveStreamPage from './LiveStreamPage';
 import CommercialMarketingSuite from '../components/CommercialMarketingSuite';
 import { NavigationContext, LayoutContext } from '../App';
 
@@ -74,6 +75,7 @@ const PAGE_TITLES: { [key: string]: string } = {
     'ai-studio': 'JINCX AI Studio | Autonomous App Builder & Code Testing Lab',
     'sentinel-lab': 'JINCX AI Studio | Autonomous App Builder & Code Testing Lab',
     lab: 'JINCX AI Studio | Autonomous App Builder & Code Testing Lab',
+    stream: 'JINCX Live Studio | PRISM, OBS, YouTube Studio & SOOP',
 };
 
 const SidebarLayout: React.FC<SidebarLayoutProps> = ({ 
@@ -127,6 +129,8 @@ const SidebarLayout: React.FC<SidebarLayoutProps> = ({
             case 'sentinel-lab':
             case 'lab':
                 return <JincxAiStudioPage />;
+            case 'stream':
+                return <LiveStreamPage />;
             default: return <PortfolioPage {...props} />;
         }
     };

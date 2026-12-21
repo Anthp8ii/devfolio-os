@@ -38,6 +38,7 @@ const Footer: React.FC<FooterProps> = ({ onOpenLegalModal, onNavigate, onOpenAbo
 
   const QUICK_LINKS = [
     { label: 'System Overview & Work', page: 'devfolio' },
+    { label: 'Live Stream Studio (PRISM / OBS / YouTube / SOOP)', page: 'stream' },
     { label: 'JINCX Pulse Social Feed', page: 'pulse' },
     { label: 'JINCX IO FORUM & Discussions', page: 'forum' },
     { label: 'Tech Insights & Guides', page: 'insights' },

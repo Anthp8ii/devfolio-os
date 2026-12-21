@@ -21,6 +21,7 @@ import LiveConsultant from '../pages/LiveConsultant';
 import ProfilePage from '../pages/ProfilePage';
 import JincxAiStudioPage from '../pages/JincxAiStudioPage';
 import CryptoMarketPage from '../pages/CryptoMarketPage';
+import LiveStreamPage from '../pages/LiveStreamPage';
 import CommercialMarketingSuite, { CustomQuotePreset } from './CommercialMarketingSuite';
 
 interface StandaloneAppRendererProps {
@@ -112,6 +113,8 @@ export const StandaloneAppRenderer: React.FC<StandaloneAppRendererProps> = ({
       case 'sentinel-lab':
       case 'lab':
         return <JincxAiStudioPage />;
+      case 'stream':
+        return <LiveStreamPage />;
       default:
         return <PulseSocialFeedPage isCompact={false} />;
     }

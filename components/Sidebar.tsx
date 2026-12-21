@@ -71,6 +71,7 @@ const NAV_SECTIONS: NavSection[] = [
             { id: 'pricing', name: 'Pay Scale & Meter', description: 'Built Around Your Budget • $300 starter bridge & usage meter', icon: <TrendingUp className="w-4 h-4" />, color: 'text-emerald-500' },
             { id: 'passport', name: 'Passport Book', description: 'Interactive Sovereign Developer Passport Book & Visa Stamps', icon: <Fingerprint className="w-4 h-4" />, color: 'text-amber-500' },
             { id: 'pulse', name: 'Pulse Social', description: '100% Human Builder Mesh, Ship Rooms & Wave Capsules', icon: <Radio className="w-4 h-4" />, color: 'text-cyan-500' },
+            { id: 'stream', name: 'Live Stream Studio', description: 'Video streaming hub for PRISM, OBS, YouTube Studio & SOOP', icon: <Radio className="w-4 h-4" />, color: 'text-red-500' },
             { id: 'store', name: 'Store & Rewards', description: 'Merchandise catalog & JINCX point card redemptions', icon: <TrophyIcon className="w-4 h-4" />, color: 'text-amber-500' },
             { id: 'forum', name: 'Engineering Forum', description: 'Discussion chambers, Q&A & architectural solutions', icon: <BookOpenIcon className="w-4 h-4" />, color: 'text-purple-500' },
             { id: 'ecosystem', name: 'Agent Ecosystem', description: 'Multi-agent network & tool orchestration', icon: <LayoutTemplateIcon className="w-4 h-4" />, color: 'text-indigo-500' },
