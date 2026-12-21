@@ -623,7 +623,7 @@ const LiveStreamPage: React.FC = () => {
                 [
                   { id: 'prism', label: 'PRISM Live', icon: Smartphone },
                   { id: 'obs', label: 'OBS Studio', icon: Monitor },
-                  { id: 'youtube_studio', label: 'YouTube Studio', icon: Youtube },
+                  { id: 'youtube_studio', label: 'YouTube Studio', icon: PlayCircle },
                   { id: 'soop', label: 'SOOP', icon: Tv },
                 ] as const
               ).map((tool) => {
