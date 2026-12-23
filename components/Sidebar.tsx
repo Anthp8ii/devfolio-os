@@ -68,6 +68,7 @@ const NAV_SECTIONS: NavSection[] = [
         title: 'Core Platform',
         items: [
             { id: 'devfolio', name: 'DevFolio Hub', description: 'Primary portfolio, full-stack systems & case studies', icon: <HomeIcon className="w-4 h-4" />, color: 'text-blue-500' },
+            { id: 'tony-io', name: 'TONY I/O', description: 'The Future of Tech • Gaming • Tech • Streaming', icon: <img src="/tony_io_icon.jpg" alt="TONY I/O" className="w-4 h-4 rounded-full object-cover ring-1 ring-cyan-400" />, color: 'text-cyan-400' },
             { id: 'pricing', name: 'Pay Scale & Meter', description: 'Built Around Your Budget • $300 starter bridge & usage meter', icon: <TrendingUp className="w-4 h-4" />, color: 'text-emerald-500' },
             { id: 'passport', name: 'Passport Book', description: 'Interactive Sovereign Developer Passport Book & Visa Stamps', icon: <Fingerprint className="w-4 h-4" />, color: 'text-amber-500' },
             { id: 'pulse', name: 'Pulse Social', description: '100% Human Builder Mesh, Ship Rooms & Wave Capsules', icon: <Radio className="w-4 h-4" />, color: 'text-cyan-500' },

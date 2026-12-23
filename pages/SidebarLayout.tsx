@@ -26,6 +26,7 @@ import StorePage from './StorePage';
 import CryptoMarketPage from './CryptoMarketPage';
 import JincxAiStudioPage from './JincxAiStudioPage';
 import LiveStreamPage from './LiveStreamPage';
+import TonyIoPage from './TonyIoPage';
 import CommercialMarketingSuite from '../components/CommercialMarketingSuite';
 import { NavigationContext, LayoutContext } from '../App';
 
@@ -76,6 +77,7 @@ const PAGE_TITLES: { [key: string]: string } = {
     'sentinel-lab': 'JINCX AI Studio | Autonomous App Builder & Code Testing Lab',
     lab: 'JINCX AI Studio | Autonomous App Builder & Code Testing Lab',
     stream: 'JINCX Live Studio | PRISM, OBS, YouTube Studio & SOOP',
+    'tony-io': 'TONY I/O | The Future of Tech • Gaming • Tech • Streaming',
 };
 
 const SidebarLayout: React.FC<SidebarLayoutProps> = ({ 
@@ -131,6 +133,8 @@ const SidebarLayout: React.FC<SidebarLayoutProps> = ({
                 return <JincxAiStudioPage />;
             case 'stream':
                 return <LiveStreamPage />;
+            case 'tony-io':
+                return <TonyIoPage />;
             default: return <PortfolioPage {...props} />;
         }
     };

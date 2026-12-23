@@ -22,6 +22,7 @@ import ProfilePage from '../pages/ProfilePage';
 import JincxAiStudioPage from '../pages/JincxAiStudioPage';
 import CryptoMarketPage from '../pages/CryptoMarketPage';
 import LiveStreamPage from '../pages/LiveStreamPage';
+import TonyIoPage from '../pages/TonyIoPage';
 import CommercialMarketingSuite, { CustomQuotePreset } from './CommercialMarketingSuite';
 
 interface StandaloneAppRendererProps {
@@ -115,6 +116,8 @@ export const StandaloneAppRenderer: React.FC<StandaloneAppRendererProps> = ({
         return <JincxAiStudioPage />;
       case 'stream':
         return <LiveStreamPage />;
+      case 'tony-io':
+        return <TonyIoPage />;
       default:
         return <PulseSocialFeedPage isCompact={false} />;
     }
