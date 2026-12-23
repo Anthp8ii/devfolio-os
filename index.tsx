@@ -2,6 +2,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import StreamOverlayPage from './pages/StreamOverlayPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Global guard for extension-injected script errors (MetaMask, Phantom, etc.)
@@ -41,11 +42,14 @@ async function bootstrap() {
   const rootEl = document.getElementById('root');
   if (!rootEl) throw new Error("CRITICAL: Root mount point not found.");
 
+  const isOverlayMode =
+    typeof window !== 'undefined' && window.location.hash.startsWith('#/stream-overlay');
+
   const root = ReactDOM.createRoot(rootEl);
   root.render(
     <React.StrictMode>
       <ErrorBoundary>
-        <App />
+        {isOverlayMode ? <StreamOverlayPage /> : <App />}
       </ErrorBoundary>
     </React.StrictMode>
   );

@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import path from 'path';
+import crypto from 'crypto';
 import { Resend } from 'resend';
 import twilio from 'twilio';
 
@@ -157,6 +158,369 @@ async function sendProjectNotification(data: any) {
 // API Routes
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// ==========================================
+// LIVE STREAM STUDIO: SSE, CHAT, VODS, RESEND ALERTS & GOOGLE HOST AUTH
+// ==========================================
+const STREAM_HOST_EMAIL = 'anthonypatejr@gmail.com';
+const STREAM_SESSION_SECRET =
+  process.env.STREAM_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+interface LiveStreamState {
+  title: string;
+  category: string;
+  isLive: boolean;
+  activeSource: 'youtube' | 'soop' | 'custom';
+  youtubeUrl: string;
+  soopChannel: string;
+  customEmbedUrl: string;
+  scheduleNote: string;
+  overlayTicker: string;
+  nextStreamIso: string;
+  updatedAt: string;
+}
+
+interface StreamChatMessage {
+  id: string;
+  author: string;
+  role: 'host' | 'viewer' | 'mod';
+  text: string;
+  time: string;
+}
+
+interface StreamVod {
+  id: string;
+  title: string;
+  category: string;
+  url: string;
+  platform: 'youtube' | 'soop' | 'custom';
+  date: string;
+}
+
+let liveStreamState: LiveStreamState = {
+  title: 'Building Cloud Systems, AI Agents & Full-Stack Apps Live',
+  category: 'Live Coding • Cloud & Cybersecurity',
+  isLive: false,
+  activeSource: 'youtube',
+  youtubeUrl: '',
+  soopChannel: '',
+  customEmbedUrl: '',
+  scheduleNote: 'Streaming live with PRISM Live, OBS Studio, YouTube Studio & SOOP',
+  overlayTicker: 'devfolio-os.onrender.com • Custom Websites & AI Systems Starting at $300 • PRISM / OBS / YouTube / SOOP',
+  nextStreamIso: '',
+  updatedAt: new Date().toISOString(),
+};
+
+const streamChatMessages: StreamChatMessage[] = [
+  {
+    id: 'welcome-1',
+    author: 'Anthony Pate II',
+    role: 'host',
+    text: 'Welcome to the JINCX Live Stream Hub! Streaming live with PRISM, OBS, YouTube Studio & SOOP.',
+    time: 'Pinned',
+  },
+];
+
+let streamVods: StreamVod[] = [];
+const streamSubscribers = new Set<string>();
+const sseClients = new Set<Response>();
+
+function signHostToken(email: string): string {
+  const payload = Buffer.from(
+    JSON.stringify({ email, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', STREAM_SESSION_SECRET)
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyHostToken(token?: string): { valid: boolean; email?: string } {
+  if (!token) return { valid: false };
+  const parts = token.split('.');
+  if (parts.length !== 2) return { valid: false };
+  const [payload, sig] = parts;
+  const expected = crypto
+    .createHmac('sha256', STREAM_SESSION_SECRET)
+    .update(payload)
+    .digest('base64url');
+  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    return { valid: false };
+  }
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (decoded.email?.toLowerCase() !== STREAM_HOST_EMAIL) return { valid: false };
+    if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return { valid: false };
+    return { valid: true, email: decoded.email };
+  } catch {
+    return { valid: false };
+  }
+}
+
+function requireStreamHost(req: Request, res: Response): boolean {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const check = verifyHostToken(token);
+  if (!check.valid) {
+    res.status(403).json({
+      success: false,
+      error: `Host access is restricted to ${STREAM_HOST_EMAIL}. Please sign in with Google.`,
+    });
+    return false;
+  }
+  return true;
+}
+
+function broadcastStreamEvent(event: string, data: any) {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(payload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+// Verify Google ID Token and restrict host login strictly to anthonypatejr@gmail.com
+app.post('/api/stream/auth/google', async (req: Request, res: Response) => {
+  try {
+    const { credential } = req.body || {};
+    if (!credential || typeof credential !== 'string') {
+      return res.status(400).json({ success: false, error: 'Missing Google credential token.' });
+    }
+
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+    if (!verifyRes.ok) {
+      return res.status(401).json({ success: false, error: 'Invalid or expired Google token.' });
+    }
+
+    const info: any = await verifyRes.json();
+    const email = String(info.email || '').toLowerCase();
+    const emailVerified = info.email_verified === true || info.email_verified === 'true';
+    const expectedClientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID;
+
+    if (expectedClientId && info.aud !== expectedClientId) {
+      return res.status(401).json({ success: false, error: 'Google token audience mismatch.' });
+    }
+
+    if (!emailVerified || email !== STREAM_HOST_EMAIL) {
+      return res.status(403).json({
+        success: false,
+        error: `Access denied. Only ${STREAM_HOST_EMAIL} can unlock Host Studio controls.`,
+      });
+    }
+
+    const token = signHostToken(email);
+    return res.json({
+      success: true,
+      token,
+      host: {
+        email,
+        name: info.name || 'Anthony Pate II',
+        picture: info.picture || '',
+      },
+    });
+  } catch (err: any) {
+    console.error('[Stream Auth] Google verification error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to verify Google sign-in.' });
+  }
+});
+
+// Get current live stream state, chat, VODs & counts
+app.get('/api/stream/state', (_req: Request, res: Response) => {
+  res.json({
+    state: liveStreamState,
+    messages: streamChatMessages.slice(-100),
+    vods: streamVods,
+    subscriberCount: streamSubscribers.size,
+    viewerCount: Math.max(1, sseClients.size),
+  });
+});
+
+// Real-time Server-Sent Events (SSE) for Live Stream Page & OBS/PRISM Overlay
+app.get('/api/stream/events', (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  sseClients.add(res);
+  res.write(`event: state\ndata: ${JSON.stringify(liveStreamState)}\n\n`);
+  broadcastStreamEvent('viewers', { viewerCount: Math.max(1, sseClients.size) });
+
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(keepAlive);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    sseClients.delete(res);
+    broadcastStreamEvent('viewers', { viewerCount: Math.max(1, sseClients.size) });
+  });
+});
+
+// Update live stream state (HOST ONLY: anthonypatejr@gmail.com)
+app.post('/api/stream/state', (req: Request, res: Response) => {
+  if (!requireStreamHost(req, res)) return;
+
+  const updates = req.body || {};
+  liveStreamState = {
+    ...liveStreamState,
+    ...(typeof updates.title === 'string' ? { title: updates.title } : {}),
+    ...(typeof updates.category === 'string' ? { category: updates.category } : {}),
+    ...(typeof updates.isLive === 'boolean' ? { isLive: updates.isLive } : {}),
+    ...(updates.activeSource === 'youtube' || updates.activeSource === 'soop' || updates.activeSource === 'custom'
+      ? { activeSource: updates.activeSource }
+      : {}),
+    ...(typeof updates.youtubeUrl === 'string' ? { youtubeUrl: updates.youtubeUrl } : {}),
+    ...(typeof updates.soopChannel === 'string' ? { soopChannel: updates.soopChannel } : {}),
+    ...(typeof updates.customEmbedUrl === 'string' ? { customEmbedUrl: updates.customEmbedUrl } : {}),
+    ...(typeof updates.scheduleNote === 'string' ? { scheduleNote: updates.scheduleNote } : {}),
+    ...(typeof updates.overlayTicker === 'string' ? { overlayTicker: updates.overlayTicker } : {}),
+    ...(typeof updates.nextStreamIso === 'string' ? { nextStreamIso: updates.nextStreamIso } : {}),
+    updatedAt: new Date().toISOString(),
+  };
+
+  broadcastStreamEvent('state', liveStreamState);
+  res.json({ success: true, state: liveStreamState });
+});
+
+// Post a live chat message (Public viewers + Host badge if authenticated as host)
+app.post('/api/stream/chat', (req: Request, res: Response) => {
+  const { author, text } = req.body || {};
+  const cleanText = String(text || '').trim().slice(0, 400);
+  if (!cleanText) {
+    return res.status(400).json({ success: false, error: 'Message cannot be empty.' });
+  }
+
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const isHost = verifyHostToken(token).valid;
+
+  const msg: StreamChatMessage = {
+    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    author: isHost ? 'Anthony Pate II' : String(author || 'Viewer').trim().slice(0, 32) || 'Viewer',
+    role: isHost ? 'host' : 'viewer',
+    text: cleanText,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  };
+
+  streamChatMessages.push(msg);
+  if (streamChatMessages.length > 200) streamChatMessages.shift();
+
+  broadcastStreamEvent('chat', msg);
+  res.json({ success: true, message: msg });
+});
+
+// Subscribe to "Notify Me When Live" email alerts
+app.post('/api/stream/subscribe', (req: Request, res: Response) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+  }
+  streamSubscribers.add(email);
+  res.json({
+    success: true,
+    message: 'Subscribed! You will receive a Resend alert when Anthony goes live.',
+    subscriberCount: streamSubscribers.size,
+  });
+});
+
+// Send "I'm Live!" Email Alert via Resend (HOST ONLY: anthonypatejr@gmail.com)
+app.post('/api/stream/notify', async (req: Request, res: Response) => {
+  if (!requireStreamHost(req, res)) return;
+
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'DevFolio OS <onboarding@resend.dev>';
+  const recipients = Array.from(streamSubscribers);
+
+  if (recipients.length === 0) {
+    return res.status(200).json({
+      success: true,
+      sent: 0,
+      message: 'No subscribers yet. Share your stream page so viewers can subscribe!',
+    });
+  }
+
+  if (!resendApiKey) {
+    console.log(`[Stream Notify Simulated] Would notify ${recipients.length} subscriber(s) for "${liveStreamState.title}"`);
+    return res.status(200).json({
+      success: true,
+      sent: recipients.length,
+      simulated: true,
+      message: `Simulated alert logged for ${recipients.length} subscriber(s) (set RESEND_API_KEY for live email).`,
+    });
+  }
+
+  try {
+    const resend = new Resend(resendApiKey);
+    const streamUrl = req.body?.streamUrl || 'https://devfolio-os.onrender.com/#/stream';
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0f172a; color: #f8fafc; padding: 28px; border-radius: 16px; border: 1px solid #334155;">
+        <span style="display:inline-block; background:#dc2626; color:#fff; font-size:11px; font-weight:bold; padding:4px 10px; border-radius:999px; letter-spacing:1px;">LIVE NOW</span>
+        <h2 style="margin: 14px 0 8px 0; color: #ffffff;">${liveStreamState.title}</h2>
+        <p style="margin: 0 0 18px 0; color: #94a3b8; font-size: 14px;">Anthony Pate II is streaming live right now (${liveStreamState.category}).</p>
+        <a href="${streamUrl}" style="display:inline-block; background:#4f46e5; color:#ffffff; text-decoration:none; font-weight:bold; padding:12px 22px; border-radius:999px; font-size:13px;">Watch Live Stream →</a>
+      </div>
+    `;
+
+    let sentCount = 0;
+    for (const to of recipients) {
+      const { error } = await resend.emails.send({
+        from: fromEmail,
+        to: [to],
+        subject: `🔴 LIVE NOW: ${liveStreamState.title}`,
+        html,
+      });
+      if (!error) sentCount++;
+    }
+
+    return res.json({
+      success: true,
+      sent: sentCount,
+      message: `Live alert sent via Resend to ${sentCount} subscriber(s)!`,
+    });
+  } catch (err: any) {
+    console.error('[Stream Notify] Resend error:', err);
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to send Resend alert.' });
+  }
+});
+
+// Add a Past Broadcast / VOD (HOST ONLY)
+app.post('/api/stream/vods', (req: Request, res: Response) => {
+  if (!requireStreamHost(req, res)) return;
+  const { title, category, url, platform } = req.body || {};
+  if (!title || !url) {
+    return res.status(400).json({ success: false, error: 'Title and URL are required.' });
+  }
+  const vod: StreamVod = {
+    id: `vod-${Date.now()}`,
+    title: String(title).trim(),
+    category: String(category || 'Live Broadcast').trim(),
+    url: String(url).trim(),
+    platform: platform === 'soop' || platform === 'custom' ? platform : 'youtube',
+    date: new Date().toLocaleDateString(),
+  };
+  streamVods = [vod, ...streamVods];
+  broadcastStreamEvent('vods', streamVods);
+  res.json({ success: true, vod, vods: streamVods });
+});
+
+// Delete a Past Broadcast / VOD (HOST ONLY)
+app.delete('/api/stream/vods/:id', (req: Request, res: Response) => {
+  if (!requireStreamHost(req, res)) return;
+  streamVods = streamVods.filter((v) => v.id !== req.params.id);
+  broadcastStreamEvent('vods', streamVods);
+  res.json({ success: true, vods: streamVods });
 });
 
 // Capture Project Journey Quote Submissions
