@@ -25,6 +25,8 @@ import {
   Headphones,
   Shield,
   Video,
+  ShoppingBag,
+  Send,
 } from 'lucide-react';
 import { NavigationContext } from '../App';
 
@@ -179,6 +181,64 @@ const INITIAL_WALL_POSTS: WallPost[] = [
 
 const VIDEOS_STORAGE_KEY = 'tony_io_video_wall_v1';
 const WALL_STORAGE_KEY = 'tony_io_community_wall_v1';
+const SHOP_STORAGE_KEY = 'tony_io_shop_wall_v1';
+const X_HANDLE_KEY = 'tony_io_x_handle_v1';
+
+type ShopFilter = 'all' | 'gear' | 'merch' | 'affiliate';
+
+interface ShopItem {
+  id: string;
+  title: string;
+  price: string;
+  category: 'gear' | 'merch' | 'affiliate';
+  provider: 'Stripe' | 'Printful' | 'Printify' | 'Shopify' | 'Affiliate';
+  checkoutUrl: string;
+  image: string;
+  description: string;
+}
+
+const DEFAULT_SHOP_ITEMS: ShopItem[] = [
+  {
+    id: 'shop-1',
+    title: 'TONY I/O Cyber-Grid XL Gaming Desk Mat',
+    price: '$34.99',
+    category: 'merch',
+    provider: 'Printful',
+    checkoutUrl: '',
+    image: '/tony_io_banner.jpg',
+    description: 'Anti-slip stitched-edge gaming desk mat featuring the TONY I/O neon-cyan HUD design.',
+  },
+  {
+    id: 'shop-2',
+    title: 'TONY I/O Tech Hoodie — Obsidian Edition',
+    price: '$54.99',
+    category: 'merch',
+    provider: 'Printify',
+    checkoutUrl: '',
+    image: '/tony_io_icon.jpg',
+    description: 'Heavyweight fleece hoodie with embroidered TONY I/O Future of Tech emblem.',
+  },
+  {
+    id: 'shop-3',
+    title: 'Pro 60% Mechanical Gaming Keyboard (Custom)',
+    price: '$119.00',
+    category: 'gear',
+    provider: 'Stripe',
+    checkoutUrl: '',
+    image: '/tony_io_banner.jpg',
+    description: 'Hot-swappable linear switches, RGB backlight, USB-C braided cable — direct Stripe checkout.',
+  },
+  {
+    id: 'shop-4',
+    title: 'Stream Capture Card & Studio Mic Bundle',
+    price: 'See Price',
+    category: 'affiliate',
+    provider: 'Affiliate',
+    checkoutUrl: 'https://www.amazon.com/',
+    image: '/tony_io_banner.jpg',
+    description: 'The exact 1080p60 capture card & 48kHz mic setup used on TONY I/O live streams.',
+  },
+];
 
 function extractYouTubeId(input: string): string | null {
   const m = input
@@ -234,6 +294,95 @@ const TonyIoPage: React.FC<TonyIoPageProps> = ({ standalone = false }) => {
   const [subEmail, setSubEmail] = useState('');
   const [subMsg, setSubMsg] = useState('');
   const [copied, setCopied] = useState(false);
+
+  // Gaming Gear & Merch Shop Wall state
+  const [shopFilter, setShopFilter] = useState<ShopFilter>('all');
+  const [shopItems, setShopItems] = useState<ShopItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(SHOP_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return DEFAULT_SHOP_ITEMS;
+  });
+  const [showAddProduct, setShowAddProduct] = useState(false);
+  const [prodTitle, setProdTitle] = useState('');
+  const [prodPrice, setProdPrice] = useState('');
+  const [prodUrl, setProdUrl] = useState('');
+  const [prodCat, setProdCat] = useState<ShopItem['category']>('gear');
+  const [prodProvider, setProdProvider] = useState<ShopItem['provider']>('Stripe');
+
+  // X (Twitter) Integration state
+  const [xHandle, setXHandle] = useState<string>(() => {
+    try {
+      return localStorage.getItem(X_HANDLE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [xInput, setXInput] = useState(xHandle);
+
+  // Save shop items & X handle locally
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(shopItems));
+    } catch {
+      // ignore
+    }
+  }, [shopItems]);
+
+  // Load X (Twitter) official embed script when an X handle is connected
+  useEffect(() => {
+    if (!xHandle) return;
+    if ((window as any).twttr?.widgets) {
+      (window as any).twttr.widgets.load();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://platform.twitter.com/widgets.js';
+    script.async = true;
+    document.body.appendChild(script);
+  }, [xHandle]);
+
+  const handleAddProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prodTitle.trim()) return;
+    const item: ShopItem = {
+      id: `shop-${Date.now()}`,
+      title: prodTitle.trim(),
+      price: prodPrice.trim() || '$29.99',
+      category: prodCat,
+      provider: prodProvider,
+      checkoutUrl: prodUrl.trim(),
+      image: '/tony_io_banner.jpg',
+      description: `${prodProvider} checkout — official TONY I/O ${prodCat}.`,
+    };
+    setShopItems((prev) => [item, ...prev]);
+    setProdTitle('');
+    setProdPrice('');
+    setProdUrl('');
+    setShowAddProduct(false);
+  };
+
+  const handleSaveXHandle = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = xInput.trim().replace(/^@/, '').replace(/^https?:\/\/(x|twitter)\.com\//i, '').split('/')[0];
+    setXHandle(cleaned);
+    setXInput(cleaned);
+    try {
+      localStorage.setItem(X_HANDLE_KEY, cleaned);
+    } catch {
+      // ignore
+    }
+  };
+
+  const shareToXUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+    `${isLive ? '🔴 LIVE NOW' : '⚡ Check out'} TONY I/O — ${streamTitle} | Gaming • Tech • Streaming`
+  )}&url=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : 'https://devfolio-os.onrender.com'}/#/tony-io`)}`;
+
+  const filteredShop =
+    shopFilter === 'all' ? shopItems : shopItems.filter((item) => item.category === shopFilter);
 
   // Set custom page title & favicon when running in standalone TONY I/O theme
   useEffect(() => {
@@ -441,8 +590,10 @@ const TonyIoPage: React.FC<TonyIoPageProps> = ({ standalone = false }) => {
           <nav className="hidden md:flex items-center gap-1.5">
             {[
               { label: 'Video Wall', href: '#tony-video-wall' },
+              { label: 'Gear Shop', href: '#tony-shop-wall' },
               { label: 'Tech & Gear', href: '#tony-gear-wall' },
-              { label: 'Community Wall', href: '#tony-community-wall' },
+              { label: 'X Feed', href: '#tony-x-wall' },
+              { label: 'Community', href: '#tony-community-wall' },
             ].map((item) => (
               <a
                 key={item.label}
@@ -747,6 +898,224 @@ const TonyIoPage: React.FC<TonyIoPageProps> = ({ standalone = false }) => {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* 3B. TONY I/O GAMING GEAR & MERCH SHOP WALL (Stripe, Printful, Printify, Shopify, Affiliate) */}
+        <section id="tony-shop-wall" className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.25em] text-cyan-400">
+                STRIPE • PRINTFUL • PRINTIFY • SHOPIFY • AFFILIATE
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 mt-0.5">
+                <ShoppingBag className="w-5 h-5 text-cyan-400" />
+                TONY I/O Gaming Gear &amp; Merch Shop
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'gear', label: 'Gaming Gear' },
+                  { id: 'merch', label: 'Merch' },
+                  { id: 'affiliate', label: 'Stream Setup' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setShopFilter(f.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-black uppercase tracking-wider transition-all ${
+                    shopFilter === f.id
+                      ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25'
+                      : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setShowAddProduct((s) => !s)}
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 text-xs font-mono font-bold"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Gear</span>
+              </button>
+            </div>
+          </div>
+
+          {showAddProduct && (
+            <form
+              onSubmit={handleAddProduct}
+              className="p-4 rounded-2xl bg-[#051226] border border-cyan-500/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
+            >
+              <input
+                type="text"
+                required
+                value={prodTitle}
+                onChange={(e) => setProdTitle(e.target.value)}
+                placeholder="Product / Gear Name"
+                className="lg:col-span-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/25 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={prodPrice}
+                onChange={(e) => setProdPrice(e.target.value)}
+                placeholder="$49.99"
+                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/25 text-xs text-white"
+              />
+              <select
+                value={prodCat}
+                onChange={(e) => setProdCat(e.target.value as ShopItem['category'])}
+                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/25 text-xs text-white"
+              >
+                <option value="gear">Gaming Gear</option>
+                <option value="merch">TONY I/O Merch</option>
+                <option value="affiliate">Stream Setup (Affiliate)</option>
+              </select>
+              <select
+                value={prodProvider}
+                onChange={(e) => setProdProvider(e.target.value as ShopItem['provider'])}
+                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/25 text-xs text-white"
+              >
+                <option value="Stripe">Stripe Link</option>
+                <option value="Printful">Printful</option>
+                <option value="Printify">Printify</option>
+                <option value="Shopify">Shopify</option>
+                <option value="Affiliate">Affiliate</option>
+              </select>
+              <input
+                type="url"
+                value={prodUrl}
+                onChange={(e) => setProdUrl(e.target.value)}
+                placeholder="Checkout / Store URL"
+                className="lg:col-span-4 px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/25 text-xs text-white"
+              />
+              <button
+                type="submit"
+                className="lg:col-span-2 px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-mono font-black uppercase"
+              >
+                Add to Shop Wall
+              </button>
+            </form>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {filteredShop.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl overflow-hidden bg-[#051226] border border-cyan-500/20 hover:border-cyan-400/60 transition-all flex flex-col shadow-xl"
+              >
+                <div className="relative aspect-[16/10] w-full bg-slate-950 overflow-hidden">
+                  <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/85 border border-cyan-400/40 text-[9px] font-mono font-black uppercase text-cyan-300">
+                    {item.provider}
+                  </span>
+                  <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-xs font-mono font-black">
+                    {item.price}
+                  </span>
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-black text-white leading-snug">{item.title}</h3>
+                    <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
+                  </div>
+                  {item.checkoutUrl ? (
+                    <a
+                      href={item.checkoutUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-mono font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Buy Now</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddProduct(true)}
+                      className="w-full py-2 rounded-xl bg-white/5 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-mono font-bold uppercase tracking-wider transition-all"
+                    >
+                      Connect Checkout Link
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 3C. X (TWITTER) ACCOUNT INTEGRATION & 1-CLICK STREAM ANNOUNCER */}
+        <section id="tony-x-wall" className="rounded-3xl border border-cyan-500/25 bg-[#051226]/90 p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-cyan-500/15 pb-4">
+            <div>
+              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.25em] text-cyan-400">
+                SOCIAL UPLINK • ZERO API COST
+              </span>
+              <h2 className="text-xl font-black text-white mt-0.5">
+                X (Twitter) Live Feed &amp; Stream Announcer
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={shareToXUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-slate-950 hover:bg-cyan-300 text-xs font-mono font-black uppercase tracking-wider transition-all"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Post Live Stream to X</span>
+              </a>
+              {xHandle && (
+                <a
+                  href={`https://x.com/${xHandle}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 text-xs font-mono font-bold"
+                >
+                  <span>Follow @{xHandle}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveXHandle} className="flex flex-col sm:flex-row gap-2.5 max-w-xl">
+            <input
+              type="text"
+              value={xInput}
+              onChange={(e) => setXInput(e.target.value)}
+              placeholder="Enter your X handle (e.g. tonyio_tech) or x.com/..."
+              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-cyan-500/30 text-xs text-white"
+            />
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-mono font-black uppercase shrink-0"
+            >
+              {xHandle ? 'Update X Handle' : 'Connect X Account'}
+            </button>
+          </form>
+
+          {xHandle ? (
+            <div className="rounded-2xl overflow-hidden bg-slate-950/80 border border-cyan-500/20 p-4 min-h-[320px]">
+              <a
+                className="twitter-timeline"
+                data-theme="dark"
+                data-height="420"
+                data-chrome="noheader nofooter noborders transparent"
+                href={`https://twitter.com/${xHandle}`}
+              >
+                Loading @{xHandle} posts on X...
+              </a>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">
+              Enter your X handle above to embed your live X timeline right here on TONY I/O and enable the 1-click Follow button (completely free, no X API key needed).
+            </p>
+          )}
         </section>
 
         {/* 4. INTERACTIVE COMMUNITY / HYPE WALL + RESEND LIVE ALERTS */}
