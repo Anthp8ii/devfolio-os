@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import StreamOverlayPage from './pages/StreamOverlayPage';
+import TonyIoPage from './pages/TonyIoPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Global guard for extension-injected script errors (MetaMask, Phantom, etc.)
@@ -44,12 +45,23 @@ async function bootstrap() {
 
   const isOverlayMode =
     typeof window !== 'undefined' && window.location.hash.startsWith('#/stream-overlay');
+  const isTonyIoMode =
+    typeof window !== 'undefined' &&
+    (window.location.hash.startsWith('#/tony-io') ||
+      window.location.hostname.toLowerCase().includes('tonyio') ||
+      window.location.hostname.toLowerCase().includes('tony-io'));
 
   const root = ReactDOM.createRoot(rootEl);
   root.render(
     <React.StrictMode>
       <ErrorBoundary>
-        {isOverlayMode ? <StreamOverlayPage /> : <App />}
+        {isOverlayMode ? (
+          <StreamOverlayPage />
+        ) : isTonyIoMode ? (
+          <TonyIoPage standalone />
+        ) : (
+          <App />
+        )}
       </ErrorBoundary>
     </React.StrictMode>
   );
