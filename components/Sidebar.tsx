@@ -159,6 +159,12 @@ const Sidebar: React.FC<SidebarProps> = ({
                 navContext.closeStandaloneApp();
             }
             setActivePage('passport');
+        } else if (itemId === 'tony-io') {
+            if (navContext?.standaloneApp) {
+                navContext.closeStandaloneApp();
+            }
+            window.location.hash = '#/tony-io';
+            setActivePage('tony-io');
         } else {
             if (navContext?.openStandaloneApp) {
                 navContext.openStandaloneApp(itemId);
