@@ -140,6 +140,10 @@ const SidebarLayout: React.FC<SidebarLayoutProps> = ({
     };
 
 
+    if (activePage === 'tony-io') {
+        return <TonyIoPage />;
+    }
+
     return (
         <div className="flex min-h-[100dvh] bg-[var(--bg-primary)] relative overflow-hidden">
             <JincxWatermark opacity={0.035} />
